@@ -660,7 +660,8 @@ fileprivate func safe_read(
   _ offset: Int, _ buffer: UnsafeMutableRawPointer?, _ count: Int
 ) -> Int {
   while true {
-    let ret = pread(handle, buffer, count, off_t(offset))
+    // Bionic declares pread's buffer non-null.
+    let ret = pread(handle, buffer!, count, off_t(offset))
     if ret >= 0 || (ret < 0 && errno != EINTR) {
       return ret
     }

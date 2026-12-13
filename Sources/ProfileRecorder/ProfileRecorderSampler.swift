@@ -271,10 +271,17 @@ public final class ProfileRecorderSampler: Sendable {
     }
 }
 
-struct CFilePointer: @unchecked Sendable {
-    let handle: UnsafeMutablePointer<FILE>
+// Bionic declares `FILE` opaquely, so Swift imports a `FILE *` as `OpaquePointer`.
+#if os(Android)
+typealias CFileHandle = OpaquePointer
+#else
+typealias CFileHandle = UnsafeMutablePointer<FILE>
+#endif
 
-    init(_ handle: UnsafeMutablePointer<FILE>) {
+struct CFilePointer: @unchecked Sendable {
+    let handle: CFileHandle
+
+    init(_ handle: CFileHandle) {
         self.handle = handle
     }
 }
