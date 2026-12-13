@@ -91,6 +91,11 @@ private var zstdHandle = dlopen("libzstd.dylib", RTLD_LAZY)
 private var lzmaHandle = dlopen("liblzma.so.5", RTLD_LAZY)
 private var zlibHandle = dlopen("libz.so.1", RTLD_LAZY)
 private var zstdHandle = dlopen("libzstd.so.1", RTLD_LAZY)
+#elseif os(Android)
+// Android's libraries carry no version suffix; only libz ships with the system.
+private var lzmaHandle = dlopen("liblzma.so", RTLD_LAZY)
+private var zlibHandle = dlopen("libz.so", RTLD_LAZY)
+private var zstdHandle = dlopen("libzstd.so", RTLD_LAZY)
 #elseif os(FreeBSD)
 // FreeBSD's base system ships libz as libz.so.6.
 private var lzmaHandle = dlopen("liblzma.so.5", RTLD_LAZY)
