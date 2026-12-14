@@ -92,7 +92,8 @@ private var lzmaHandle = dlopen("liblzma.so.5", RTLD_LAZY)
 private var zlibHandle = dlopen("libz.so.1", RTLD_LAZY)
 private var zstdHandle = dlopen("libzstd.so.1", RTLD_LAZY)
 #elseif os(Android)
-// Android's libraries carry no version suffix; only libz ships with the system.
+// Android libraries have no version in their names.  An app can open only
+// libz.so, which is part of the NDK; liblzma.so and libzstd.so may be missing.
 private var lzmaHandle = dlopen("liblzma.so", RTLD_LAZY)
 private var zlibHandle = dlopen("libz.so", RTLD_LAZY)
 private var zstdHandle = dlopen("libzstd.so", RTLD_LAZY)
