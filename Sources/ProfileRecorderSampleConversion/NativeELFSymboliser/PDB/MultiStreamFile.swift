@@ -657,11 +657,10 @@ fileprivate func safe_read(
 #else
 fileprivate func safe_read(
   _ handle: MultiStreamFile.FileHandle,
-  _ offset: Int, _ buffer: UnsafeMutableRawPointer?, _ count: Int
+  _ offset: Int, _ buffer: UnsafeMutableRawPointer, _ count: Int
 ) -> Int {
   while true {
-    // Bionic declares pread's buffer non-null.
-    let ret = pread(handle, buffer!, count, off_t(offset))
+    let ret = pread(handle, buffer, count, off_t(offset))
     if ret >= 0 || (ret < 0 && errno != EINTR) {
       return ret
     }
