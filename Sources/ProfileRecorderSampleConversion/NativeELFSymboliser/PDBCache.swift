@@ -42,6 +42,8 @@ import WinSDK
 import Glibc
 #elseif canImport(Musl)
 import Musl
+#elseif canImport(Android)
+import Android
 #endif
 
 /// Provides a per-thread image cache for PDB processing.  This means

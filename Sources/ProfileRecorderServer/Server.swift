@@ -26,6 +26,11 @@ import Foundation
 import NIOFoundationEssentialsCompat
 import NIOConcurrencyHelpers
 import Logging
+#if canImport(Android)
+// Foundation re-exports the C library on Darwin and glibc Linux, but not on
+// Android.
+import Android
+#endif
 #if compiler(>=6.2)
 import Configuration
 #endif

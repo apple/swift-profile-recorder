@@ -41,6 +41,8 @@ import ucrt
 import Glibc
 #elseif canImport(Musl)
 import Musl
+#elseif canImport(Android)
+import Android
 #endif
 
 func hex<T: FixedWidthInteger>(_ value: T,

@@ -26,6 +26,7 @@
 #include <string.h>
 #include <fcntl.h>
 #include <sys/uio.h>
+#include <sys/prctl.h>
 
 #include "os_dep.h"
 #include "interface.h"
