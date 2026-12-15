@@ -300,6 +300,9 @@ public struct ProfileRecorderSampleConverter: Sendable {
                             logger: logger
                         )
                     }
+                    // A new sample starts here. If its header can't be decoded, the STCK lines that follow must not
+                    // be appended to the previous sample.
+                    currentSample = nil
                     guard
                         let header = try? decoder.decode(
                             SampleHeader.self,
@@ -366,6 +369,7 @@ public struct ProfileRecorderSampleConverter: Sendable {
                             accumulatedErrors.append(error)
                         }
                     }
+                    currentSample = nil
                 default:
                     logger.warning(
                         "unknown line, ignoring",

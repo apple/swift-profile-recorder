@@ -34,6 +34,58 @@ final class ProfileRecorderTests: XCTestCase {
     var group: EventLoopGroup! = nil
     var logger: Logger! = nil
 
+    // The raw file is line oriented JSON, so a thread name with a quote or a backslash in it must be escaped.
+    func testThreadNamesAreWrittenAsValidJSON() async throws {
+        guard ProfileRecorderSampler.isSupportedPlatform else {
+            return
+        }
+
+        // Starts the sampler's own threads first so that the thread named below is sampled on every tick.
+        try await ProfileRecorderSampler.sharedInstance.requestSamples(
+            outputFilePath: "\(self.tempDirectory!)/warmup.samples",
+            count: 1,
+            timeBetweenSamples: .nanoseconds(0)
+        )
+
+        let threadName = #"my "wor\ker""#
+        // Each thread bumps the count once named; -1 releases it.
+        let state = ConditionLock(value: 0)
+        Thread {
+            setCurrentThreadName(threadName)
+            state.lock(whenValue: 0)
+            state.unlock(withValue: 1)
+            state.lock(whenValue: -1)
+            state.unlock()
+        }.start()
+        state.lock(whenValue: 1)
+        state.unlock()
+        defer {
+            state.lock()
+            state.unlock(withValue: -1)
+        }
+
+        let ticks = 5
+        let path = "\(self.tempDirectory!)/samples.samples"
+        try await ProfileRecorderSampler.sharedInstance.requestSamples(
+            outputFilePath: path,
+            count: ticks,
+            timeBetweenSamples: .nanoseconds(0)
+        )
+        let data = try await ByteBuffer(contentsOf: FilePath(path), maximumSizeAllowed: .mebibytes(64))
+        var names: [String] = []
+        for line in String(buffer: data).split(separator: "\n") {
+            guard line.hasPrefix("[SWIPR] SMPL ") || line.hasPrefix("[SWIPR] VMAP ") else {
+                continue
+            }
+            let json = try JSONSerialization.jsonObject(with: Data(line.dropFirst("[SWIPR] SMPL ".count).utf8))
+            let record = try XCTUnwrap(json as? [String: Any], "\(line)")
+            if let name = record["name"] as? String {
+                names.append(name)
+            }
+        }
+        XCTAssertEqual(names.filter { $0 == threadName }.count, ticks)
+    }
+
     func testBasicJustRequestOneSample() throws {
         guard ProfileRecorderSampler.isSupportedPlatform else {
             return

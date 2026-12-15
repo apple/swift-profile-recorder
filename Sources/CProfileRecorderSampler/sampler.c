@@ -34,6 +34,22 @@
 
 struct collector_to_mutators g_swipr_c2ms = {0};
 
+// Writes `str` as the contents of a JSON string literal, without the enclosing quotes: `"`, `\` and control
+// characters are escaped so that thread names and library paths can't break the record they are part of.
+static void
+swipr_write_json_string_contents(FILE *output, const char *str) {
+    for (const unsigned char *c = (const unsigned char *)str; *c != '\0'; c++) {
+        if (*c == '"' || *c == '\\') {
+            fputc('\\', output);
+            fputc(*c, output);
+        } else if (*c < 0x20) {
+            fprintf(output, "\\u%04x", (unsigned)*c);
+        } else {
+            fputc(*c, output);
+        }
+    }
+}
+
 static inline void
 swipr_state_start_preparing(void) {
     enum swipr_c2ms_state expected = swipr_c2m_idle;
@@ -101,15 +117,16 @@ swipr_dump_shared_objs(FILE *output) {
 
     fprintf(output, "[SWIPR] VERS { \"version\": 1}\n");
     for (size_t i=0; i < all_libs_count; i++) {
+        fprintf(output, "[SWIPR] VMAP {\"path\": \"");
+        swipr_write_json_string_contents(output, all_libs[i].dl_name);
         fprintf(output,
-                "[SWIPR] VMAP {"
-                "\"path\": \"%s\", "
+                "\", "
                 "\"architecture\": \"%s\", "
                 "\"segmentSlide\": \"0x%lx\", "
                 "\"segmentStartAddress\": \"0x%lx\", "
                 "\"segmentEndAddress\": \"0x%lx\""
                 "}\n",
-                all_libs[i].dl_name, all_libs[i].dl_arch, all_libs[i].dl_seg_slide,
+                all_libs[i].dl_arch, all_libs[i].dl_seg_slide,
                 all_libs[i].dl_seg_start_addr, all_libs[i].dl_seg_end_addr);
     }
     UNSAFE_DEBUG("Number of libraries mapped: %zu \n", all_libs_count);
@@ -336,14 +353,16 @@ swipr_request_sample(FILE *output,
                     "[SWIPR] SMPL {"
                     "\"pid\": %d, "
                     "\"tid\": %lu, "
-                    "\"name\": \"%s\", "
+                    "\"name\": \"",
+                    minidump->md_pid,
+                    (uintptr_t)minidump->md_tid);
+            swipr_write_json_string_contents(output, minidump->md_thread_name);
+            fprintf(output,
+                    "\", "
                     "\"timeSec\": %ld, "
                     "\"timeNSec\": %ld, "
                     "\"state\": \"%s\""
                     "}\n",
-                    minidump->md_pid,
-                    (uintptr_t)minidump->md_tid,
-                    minidump->md_thread_name,
                     minidump->md_time.tv_sec,
                     minidump->md_time.tv_nsec,
                     swipr_thread_state_name(minidump->md_thread_state)
