@@ -205,7 +205,8 @@ public struct ProfileRecorderSampleConverter: Sendable {
                             symbolizer: symboliser
                         )
                         renderedSample.withUnsafeReadableBytes { renderedPtr in
-                            _ = fwrite(renderedPtr.baseAddress, 1, renderedPtr.count, output)
+                            // Bionic declares fwrite's buffer non-null.
+                            if let base = renderedPtr.baseAddress { _ = fwrite(base, 1, renderedPtr.count, output) }
                         }
                         logger.info("done symbolising", metadata: ["cached-sym": "\(symboliser.description)"])
                     } catch {
@@ -358,7 +359,8 @@ public struct ProfileRecorderSampleConverter: Sendable {
                                 symbolizer: symbolizer
                             )
                             renderedSample.withUnsafeReadableBytes { renderedPtr in
-                                _ = fwrite(renderedPtr.baseAddress, 1, renderedPtr.count, output)
+                                // Bionic declares fwrite's buffer non-null.
+                                if let base = renderedPtr.baseAddress { _ = fwrite(base, 1, renderedPtr.count, output) }
                             }
                         } catch {
                             accumulatedErrors.append(error)
