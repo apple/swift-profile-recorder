@@ -646,7 +646,7 @@ public struct ProfileRecorderServer: Sendable {
                         ProfileRecorderSymbolizerKind(rawValue: kind ?? "n/a")
                     } ?? (decodedURI.components.contains("symbolizer=fake") ? .fake : .native)
                 let sampleRate = (Int(decodedURI.queryParams["rate"].flatMap { $0 } ?? "not set") ?? 100)
-                    .clamping(to: 0...1000) // 100 Hz, seems to be Golang's default
+                    .clamping(to: 1...1000) // 100 Hz, seems to be Golang's default
                 let demangle = decodedURI.queryParams["demangle"].flatMap { $0 }.flatMap(Bool.init) ?? false
                 let numberOfSamples = seconds * sampleRate
                 let timeIntervalBetweenSamplesMS = (1000 / sampleRate).clamping(to: 1...100_000)
